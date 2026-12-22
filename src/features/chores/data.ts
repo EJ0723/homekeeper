@@ -53,3 +53,41 @@ export async function deleteChore(choreId: string) {
 
   return count;
 }
+
+type CompleteChoreResult =
+  | { status: "completed"; lastCompletedAt: Date; nextDueAt: Date }
+  | { status: "not_found" }
+  | { status: "conflict" };
+
+export async function completeChore(
+  choreId: string,
+  expectedNextDueAt: Date
+): Promise<CompleteChoreResult> {
+  const user = await getCurrentUser();
+  const now = new Date();
+
+  return await prisma.$transaction(async (tx) => {
+    const chore = await tx.chore.findFirst({
+      where: { id: choreId, userId: user.id },
+      select: { intervalValue: true, intervalUnit: true },
+    });
+
+    if (!chore) return { status: "not_found" } as const;
+
+    const base = now > expectedNextDueAt ? now : expectedNextDueAt;
+    const nextDueAt = addInterval(base, chore.intervalValue, chore.intervalUnit);
+
+    const { count } = await tx.chore.updateMany({
+      where: {
+        id: choreId,
+        userId: user.id,
+        nextDueAt: expectedNextDueAt,
+      },
+      data: { lastCompletedAt: now, nextDueAt, updatedAt: now },
+    });
+
+    if (count === 0) return { status: "conflict" } as const;
+
+    return { status: "completed", lastCompletedAt: now, nextDueAt } as const;
+  });
+}

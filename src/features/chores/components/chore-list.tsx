@@ -2,8 +2,8 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { ChoreView } from "../types";
 import { DeleteChoreCTA } from "./delete-chore-cta";
 import { IconClipboardOff } from "@tabler/icons-react";
-import { Button } from "@/src/components/ui/button";
 import { CreateChoreCTA } from "./create-chore-cta";
+import { CompleteChoreCTA } from "./complete-chore-cta";
 
 function formatDue(date: Date) {
   return new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(date);
@@ -40,11 +40,7 @@ export function ChoreList({ chores }: { chores: ChoreView[] }) {
             Due {formatDue(chore.nextDueAt)} · every {chore.intervalValue > 1 ? chore.intervalValue+" " : ""}
             {chore.intervalUnit}{chore.intervalValue > 1 ? "s" : ""}
           </p>
-          {/*<form action={completeChore.bind(null, chore.id)}>
-            <button type="submit" className="text-sm underline">
-              Mark done
-            </button>
-          </form>*/}
+          <CompleteChoreCTA choreId={chore.id} nextDueAt={chore.nextDueAt} />
           <DeleteChoreCTA choreId={chore.id} title={chore.title} />
         </li>
       ))}

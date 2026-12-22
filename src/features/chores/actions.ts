@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createChore, deleteChore } from "./data";
+import { completeChore, createChore, deleteChore } from "./data";
 import type { ChoreActionState, DeleteChoreState } from "./types";
 import z from "zod";
 
@@ -13,6 +13,11 @@ const createChoreSchema = z.object({
     (v) => (v === "" || v == null ? undefined : v),
     z.coerce.date().optional()
   ),
+});
+
+const completeChoreSchema = z.object({
+  choreId: z.string().trim().min(1),
+  expectedNextDueAt: z.coerce.date(),
 });
 
 export async function createChoreAction(
@@ -57,5 +62,44 @@ export async function deleteChoreAction(
     return { status: "success" };
   } catch {
     return { status: "error", message: "Could not delete the chore." };
+  }
+}
+
+export async function completeChoreAction(
+  choreId: string,
+  _prevState: ChoreActionState,
+  formData: FormData
+): Promise<ChoreActionState> {
+  const parsed = completeChoreSchema.safeParse({
+    choreId,
+    expectedNextDueAt: formData.get("expectedNextDueAt"),
+  });
+
+  if (!parsed.success) {
+    return { status: "error", message: "Could not complete the chore." };
+  }
+
+  try {
+    const result = await completeChore(
+      parsed.data.choreId,
+      parsed.data.expectedNextDueAt
+    );
+
+    switch (result.status) {
+      case "completed":
+        revalidatePath("/");
+        return { status: "success", message: "Chore completed." };
+      case "not_found":
+        return { status: "error", message: "Chore not found." };
+      case "conflict":
+        // Refresh so the stale schedule the user was looking at is replaced.
+        revalidatePath("/");
+        return {
+          status: "error",
+          message: "This chore was already updated. Try again.",
+        };
+    }
+  } catch {
+    return { status: "error", message: "Could not complete the chore." };
   }
 }
