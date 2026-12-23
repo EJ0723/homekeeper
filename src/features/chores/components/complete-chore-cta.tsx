@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@/src/components/ui/button";
-import { ChoreActionState } from "../types"
+import type { ChoreActionState } from "../types"
 import { completeChoreAction } from "../actions";
 import { useActionState } from "react";
 

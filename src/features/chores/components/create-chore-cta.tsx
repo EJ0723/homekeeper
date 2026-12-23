@@ -18,7 +18,7 @@ const interval_units = [
   { label: "days", value: "day" },
   { label: "weeks", value: "week" },
   { label: "months", value: "month" }
-]
+] as const;
 
 export function CreateChoreCTA() {
   const [open, setOpen] = useState(false);

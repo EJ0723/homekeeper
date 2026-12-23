@@ -1,5 +1,5 @@
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/src/components/ui/empty";
-import { ChoreView } from "../types";
+import type { ChoreView } from "../types";
 import { DeleteChoreCTA } from "./delete-chore-cta";
 import { IconClipboardOff } from "@tabler/icons-react";
 import { CreateChoreCTA } from "./create-chore-cta";

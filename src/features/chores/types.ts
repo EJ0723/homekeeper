@@ -1,4 +1,5 @@
-export type IntervalUnit = "day" | "week" | "month";
+export const INTERVAL_UNITS = ["day", "week", "month"] as const;
+export type IntervalUnit = (typeof INTERVAL_UNITS)[number];
 
 export type ChoreView = {
   id: string;

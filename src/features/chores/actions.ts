@@ -2,13 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 import { completeChore, createChore, deleteChore } from "./data";
-import type { ChoreActionState, DeleteChoreState } from "./types";
+import { INTERVAL_UNITS, type ChoreActionState, type DeleteChoreState } from "./types";
 import z from "zod";
 
 const createChoreSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(100),
   intervalValue: z.coerce.number().int().min(1).max(365),
-  intervalUnit: z.enum(["day", "week", "month"]),
+  intervalUnit: z.enum(INTERVAL_UNITS),
   lastCompletedAt: z.preprocess(
     (v) => (v === "" || v == null ? undefined : v),
     z.coerce.date().optional()
