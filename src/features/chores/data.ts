@@ -44,6 +44,11 @@ export async function createChore(input: CreateChoreInput) {
   });
 }
 
+type DeleteChoreResult =
+  | { status: "deleted" }
+  | { status: "not_found" };
+
+
 export async function deleteChore(choreId: string) {
   const user = await getCurrentUser();
 
@@ -51,7 +56,7 @@ export async function deleteChore(choreId: string) {
     where: { id: choreId, userId: user.id },
   });
 
-  return count;
+  return count > 0 ? { status: "deleted" } : { status: "not_found" };
 }
 
 type CompleteChoreResult =
