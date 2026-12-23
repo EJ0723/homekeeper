@@ -44,14 +44,19 @@ export async function createChore(input: CreateChoreInput) {
   });
 }
 
-export async function deleteChore(choreId: string) {
+type DeleteChoreResult =
+  | { status: "deleted" }
+  | { status: "not_found" };
+
+
+export async function deleteChore(choreId: string): Promise<DeleteChoreResult> {
   const user = await getCurrentUser();
 
   const { count } = await prisma.chore.deleteMany({
     where: { id: choreId, userId: user.id },
   });
 
-  return count;
+  return count > 0 ? { status: "deleted" } : { status: "not_found" };
 }
 
 type CompleteChoreResult =

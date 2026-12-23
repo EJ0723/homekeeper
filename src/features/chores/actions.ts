@@ -15,8 +15,10 @@ const createChoreSchema = z.object({
   ),
 });
 
+const choreIdSchema = z.string().trim().min(1, "Chore id is required");
+
 const completeChoreSchema = z.object({
-  choreId: z.string().trim().min(1),
+  choreId: choreIdSchema,
   expectedNextDueAt: z.coerce.date(),
 });
 
@@ -52,15 +54,30 @@ export async function createChoreAction(
 }
 
 export async function deleteChoreAction(
-  choreId: string,
-  _prevState: DeleteChoreState,
-  _formData: FormData | null
+  choreId: string
 ): Promise<DeleteChoreState> {
+  const parsed = choreIdSchema.safeParse(choreId);
+
+  if (!parsed.success) {
+    return { status: "error", message: "Invalid chore." }
+  }
+  
   try {
-    await deleteChore(choreId);
+    const result = await deleteChore(parsed.data);
     revalidatePath("/");
-    return { status: "success" };
-  } catch {
+    
+    return {
+      status: "success",
+      message:
+        result.status === "deleted"
+          ? "Chore deleted."
+          : "Chore was already deleted.",
+    };
+  } catch (error) {
+    console.error("deleteChoreAction failed", {
+      choreId: parsed.data,
+      error,
+    });
     return { status: "error", message: "Could not delete the chore." };
   }
 }
