@@ -4,7 +4,7 @@ import { Button } from "@/src/components/ui/button";
 import { deleteChoreAction } from "../actions";
 import type { DeleteChoreState } from "../types";
 import { useActionState, useState } from "react";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/src/components/ui/dialog";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/src/components/ui/alert-dialog";
 
 const initialState: DeleteChoreState = { status: "idle" };
 
@@ -26,10 +26,10 @@ export function DeleteChoreCTA({
     },
     initialState
   );
-  
+
   return (
-    <Dialog>
-      <DialogTrigger
+    <AlertDialog>
+      <AlertDialogTrigger
         render={
           <Button
             type="button"
@@ -41,14 +41,14 @@ export function DeleteChoreCTA({
           </Button>
       }
       />
-      <DialogContent>
+      <AlertDialogContent>
         <form action={formAction}>
-          <DialogHeader>
-            <DialogTitle>Delete &ldquo;{title}&rdquo;?</DialogTitle>
-            <DialogDescription>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete &ldquo;{title}&rdquo;?</AlertDialogTitle>
+            <AlertDialogDescription>
               This permanently removes the chore and its schedule. This action can&apos;t be undone.
-            </DialogDescription>
-          </DialogHeader>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
 
           {state.status === "error" && state.message && (
             <p className="mt-2 text-sm text-destructive" aria-live="polite">
@@ -56,8 +56,8 @@ export function DeleteChoreCTA({
             </p>
           )}
 
-          <DialogFooter>
-            <DialogClose
+          <AlertDialogFooter>
+            <AlertDialogCancel
               render={
                 <Button type="button" variant="outline" disabled={pending}>
                   Cancel
@@ -67,9 +67,9 @@ export function DeleteChoreCTA({
             <Button type="submit" variant="destructive" disabled={pending}>
               {pending ? "Deleting…" : "Delete chore"}
             </Button>
-          </DialogFooter>
+          </AlertDialogFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }
