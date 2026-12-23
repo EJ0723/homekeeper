@@ -8,6 +8,7 @@ export type ChoreView = {
   intervalUnit: IntervalUnit;
   lastCompletedAt: Date | null;
   nextDueAt: Date;
+  updatedAt: Date;
 };
 
 export type ChoreActionState = {
@@ -15,7 +16,7 @@ export type ChoreActionState = {
   message?: string;
   fieldErrors?: Partial<
     Record<
-      "title" | "intervalValue" | "intervalUnit" | "lastCompletedAt",
+      "title" | "intervalValue" | "intervalUnit" | "lastCompletedAt" | "nextDueAt",
       string[]
     >
   >;

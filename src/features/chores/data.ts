@@ -17,6 +17,7 @@ export async function getChores(): Promise<ChoreView[]> {
       intervalUnit: true,
       lastCompletedAt: true,
       nextDueAt: true,
+      updatedAt: true,
     },
   });
 }
@@ -95,4 +96,51 @@ export async function completeChore(
 
     return { status: "completed", lastCompletedAt: now, nextDueAt } as const;
   });
+}
+
+type EditChoreInput = {
+  title: string;
+  intervalValue: number;
+  intervalUnit: IntervalUnit;
+  nextDueAt: Date;
+}
+
+type EditChoreResult =
+| { status: "saved" }
+| { status: "not_found" }
+| { status: "conflict" };
+
+export async function editChore(
+  choreId: string,
+  input: EditChoreInput,
+  expectedUpdatedAt: Date
+): Promise<EditChoreResult> {
+  const user = await getCurrentUser();
+  const now = new Date();
+
+  const { count } = await prisma.chore.updateMany({
+    where: {
+      id: choreId,
+      userId: user.id,
+      updatedAt: expectedUpdatedAt,
+    },
+    data: {
+      title: input.title,
+      intervalValue: input.intervalValue,
+      intervalUnit: input.intervalUnit,
+      nextDueAt: input.nextDueAt,
+      updatedAt: now,
+    }
+  });
+
+  if (count === 1) {
+    return { status: "saved" };
+  }
+
+  const existing = await prisma.chore.findFirst({
+    where: { id: choreId, userId: user.id },
+    select: { id: true },
+  });
+
+  return existing ? { status: "conflict" } : { status: "not_found" };
 }

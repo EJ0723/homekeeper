@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { completeChore, createChore, deleteChore } from "./data";
+import { completeChore, createChore, deleteChore, editChore } from "./data";
 import { INTERVAL_UNITS, type ChoreActionState, type DeleteChoreState } from "./types";
 import z from "zod";
 
@@ -20,6 +20,14 @@ const choreIdSchema = z.string().trim().min(1, "Chore id is required");
 const completeChoreSchema = z.object({
   choreId: choreIdSchema,
   expectedNextDueAt: z.coerce.date(),
+});
+
+const editChoreSchema = z.object({
+  title: z.string().trim().min(1, "Title is required").max(100),
+  intervalValue: z.coerce.number().int().min(1).max(365),
+  intervalUnit: z.enum(INTERVAL_UNITS),
+  nextDueAt: z.coerce.date(),
+  expectedUpdatedAt: z.coerce.date(),
 });
 
 export async function createChoreAction(
@@ -118,5 +126,65 @@ export async function completeChoreAction(
     }
   } catch {
     return { status: "error", message: "Could not complete the chore." };
+  }
+}
+
+export async function editChoreAction(
+  choreId: string,
+  _prevState: ChoreActionState,
+  formData: FormData
+): Promise<ChoreActionState> {
+  const parsedChoreId = choreIdSchema.safeParse(choreId);
+  
+  if (!parsedChoreId.success) {
+    return { status: "error", message: "Invalid chore." };
+  }
+  
+  const parsed = editChoreSchema.safeParse({
+    title: formData.get("choreTitle"),
+    intervalValue: formData.get("intervalValue"),
+    intervalUnit: formData.get("intervalUnit"),
+    nextDueAt: formData.get("nextDueAt"),
+    expectedUpdatedAt: formData.get("expectedUpdatedAt"),
+  });
+
+  if (!parsed.success) {
+    return {
+      status: "error",
+      fieldErrors: z.flattenError(parsed.error).fieldErrors,
+    };
+  }
+
+  const { expectedUpdatedAt, ...input } = parsed.data;
+
+  try {
+    const result = await editChore(
+      parsedChoreId.data,
+      input,
+      expectedUpdatedAt
+    );
+
+    switch (result.status) {
+      case "saved":
+        revalidatePath("/");
+        return { status: "success", message: "Chore saved." };
+
+      case "conflict":
+        revalidatePath("/");
+        return {
+          status: "error",
+          message: "This chore was updated elsewhere. Reload and try again.",
+        };
+
+      case "not_found":
+        revalidatePath("/");
+        return { status: "error", message: "Chore not found." };
+    }
+  } catch (error) {
+    console.error("editChoreAction failed", {
+      choreId: parsedChoreId.data,
+      error,
+    });
+    return { status: "error", message: "Could not edit the chore." };
   }
 }
